@@ -1,4 +1,5 @@
 {
+  "demo": true,
   "_meta": {
     "purpose": "Demo data only. Use this file to learn the report schema and component shapes; do not treat any finding, command, path, or recommendation here as real evidence.",
     "source": "interactive-html skill sample"

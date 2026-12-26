@@ -9,13 +9,19 @@ The package ships with a small Python standard-library renderer, reusable HTML/C
 Clone this repository:
 
 ```sh
-git clone https://github.com/jmoneytech-stack/interactive-html.git
+git clone https://github.com/josephtaveras/interactive-html.git
 cd interactive-html
 ```
 
 ### Codex/OpenAI Skill
 
-Copy or symlink the skill directory into your Codex skills folder:
+For a new installation, choose one method below.
+For an existing install, first inspect the destination with `ls -ld`.
+A symlink follows the checkout automatically.
+For a copy, compare with `diff -qr -x __pycache__ interactive-html "${CODEX_HOME:-$HOME/.codex}/skills/interactive-html"`, preserve local edits and back up the directory before replacing it.
+Repeating the copy command into an existing directory can create a nested skill.
+
+Create a symlink from a fresh destination:
 
 ```sh
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
@@ -60,13 +66,24 @@ $interactive-html compare these two tools in an interactive report
 Use interactive-html to create a validated standalone report from these logs
 ```
 
-The workflow defaults to:
+The renderer validates automatically and produces a single offline file.
+Use dark, light or system mode, filter findings and print all panels regardless of the active filter.
+See [fields and defaults](interactive-html/references/report-fields.md) and [presets](interactive-html/references/report-presets.md).
 
-1. Inspecting real source material.
-2. Building compact report JSON.
-3. Validating that JSON.
-4. Rendering a self-contained HTML file.
-5. Verifying the artifact exists and parses.
+### Upgrading existing reports
+
+- Supply a nonempty title and correct any reported field paths.
+  Unknown severity values and component types now fail validation.
+- Full JSON embedding is opt-in with `--embed-data`.
+  This includes unused and private fields, so review the complete input first.
+  Custom templates can use `{{ data_script }}` and `{{ overview }}` for the optional data block and ordered sections.
+- Raw markup requires `--allow-html`.
+  Use only trusted templates and reviewed markup.
+  Hidden content remains part of the shared file.
+- Existing `--validate` commands still work.
+  A single dash reads stdin.
+  Choose a new output path because an existing report can be overwritten.
+  Generated HTML is ignored by Git except for the bundled template.
 
 ## Validate
 
@@ -85,8 +102,27 @@ python3 interactive-html/scripts/validate_report.py interactive-html/assets/samp
 Render a report:
 
 ```sh
-python3 interactive-html/scripts/render_report.py --validate interactive-html/assets/sample-report.json -o /tmp/interactive-html-sample.html
+python3 interactive-html/scripts/render_report.py interactive-html/assets/sample-report.json -o /tmp/interactive-html-sample.html
 ```
+
+Run regression tests from the repository root.
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+For the optional Chromium checks, use a temporary directory for test dependencies and output.
+
+```sh
+work="$(mktemp -d)"
+python3 interactive-html/scripts/smoke_test.py --output-dir "$work/output"
+npm install --prefix "$work" --ignore-scripts playwright@1.56.1
+"$work/node_modules/.bin/playwright" install chromium
+NODE_PATH="$work/node_modules" node tests/browser.cjs "$work/output"
+```
+
+Set `CHROME` to an existing Chrome executable to skip downloading Chromium.
+Set `SCREENSHOTS=1` to save viewport images with the test output.
 
 ## Components
 

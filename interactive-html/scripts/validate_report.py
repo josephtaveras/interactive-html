@@ -19,16 +19,19 @@ from render_report import validate_report
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Validate interactive-html report JSON.")
     parser.add_argument("data", help="Path to report JSON, or '-' for stdin.")
+    parser.add_argument("--allow-html", action="store_true", help="Allow trusted raw HTML components")
     args = parser.parse_args(argv)
 
-    raw = sys.stdin.read() if args.data == "-" else Path(args.data).read_text(encoding="utf-8")
     try:
+        raw = sys.stdin.read() if args.data == "-" else Path(args.data).read_text(encoding="utf-8")
         data = json.loads(raw)
+    except (OSError, UnicodeError) as e:
+        parser.error(str(e))
     except json.JSONDecodeError as e:
         print(f"invalid JSON: {e}", file=sys.stderr)
         return 2
 
-    errors = validate_report(data)
+    errors = validate_report(data, allow_html=args.allow_html)
     if errors:
         for error in errors:
             print(f"validation error: {error}", file=sys.stderr)

@@ -1,6 +1,8 @@
 {
+  "demo": true,
+  "preset": "workflow-explainer",
   "title": "Workflow Explainer",
-  "subtitle": "Reusable timeline and details shape",
+  "subtitle": "Render the report, then check the result.",
   "sourceScope": "example/runbook.md",
   "summaryCards": [
     { "label": "Steps", "value": "4", "detail": "inspect, plan, render, verify", "accent": "info" },

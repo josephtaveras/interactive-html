@@ -18,7 +18,23 @@ EXAMPLES = ROOT / "examples"
 
 
 class Parser(HTMLParser):
-    pass
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+        self.refs = set()
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if "id" in attributes:
+            self.ids.append(attributes["id"])
+        for key in ("aria-controls", "aria-labelledby"):
+            self.refs.update(attributes.get(key, "").split())
+
+    def handle_data(self, text):
+        if self.lasttag not in ("script", "style", "title"):
+            self.text.append(text)
+
 
 
 def _load_json(path: Path) -> dict:
@@ -33,11 +49,21 @@ def _check_report(path: Path, template: str, output_dir: Path) -> list[str]:
         return errors
 
     html = render_report(data, template)
-    Parser().feed(html)
+    parser = Parser()
+    parser.feed(html)
+    parser.close()
+    if len(parser.ids) != len(set(parser.ids)) or parser.refs.difference(parser.ids):
+        errors.append(f"{path.name}: duplicate ID or dangling ARIA reference")
+    if "rpt-data" in parser.ids:
+        errors.append(f"{path.name}: unexpected embedded input")
+    for text in [data["title"], "Demo data"] + [f["title"] for f in data.get("findings", [])]:
+        if text not in parser.text:
+            errors.append(f"{path.name}: missing report text {text}")
+
     out = output_dir / f"{path.stem}.html"
     out.write_text(html, encoding="utf-8")
 
-    for marker in ("rpt-data", "data-section=\"summary\"", "data-section=\"verification\""):
+    for marker in ("data-section=\"summary\"", "data-section=\"verification\""):
         if marker not in html:
             errors.append(f"{path.name}: missing marker {marker}")
     return errors

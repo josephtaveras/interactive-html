@@ -11,11 +11,11 @@
    All dynamic content arrives via {{ placeholders }} from
    scripts/render_report.py and is escaped at render time.
    ============================================================ */
-/* Always dark. Print overrides to an ink-friendly light palette below. */
+/* Dark by default. The theme selector only changes this document. */
 :root{
   --rpt-bg:#0e1014; --rpt-surface:#171a21; --rpt-surface-2:#1e222b;
   --rpt-border:#2a2f3a; --rpt-text:#e7e9ee; --rpt-muted:#9aa3b2;
-  --rpt-accent:#8b85f0; --rpt-accent-weak:#23223a;
+  --rpt-accent:#adaaff; --rpt-ink:#10141a; --rpt-accent-weak:#23223a;
   --rpt-radius:12px; --rpt-radius-sm:8px;
   --rpt-shadow:0 1px 2px rgba(0,0,0,.3),0 1px 3px rgba(0,0,0,.35);
   --rpt-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
@@ -81,7 +81,6 @@ code{font-family:var(--rpt-mono); font-size:.88em}
 .rpt-chip:hover{border-color:var(--rpt-accent)}
 .rpt-chip.is-active{background:var(--rpt-accent); border-color:var(--rpt-accent); color:#fff}
 .rpt-dot-sev{width:8px; height:8px; border-radius:50%; display:inline-block}
-.rpt-chip.is-active .rpt-dot-sev{background:#fff !important}
 .rpt-search{
   border:1px solid var(--rpt-border); background:var(--rpt-bg); color:var(--rpt-text);
   border-radius:var(--rpt-radius-sm); padding:6px 10px; font-size:.85rem; min-width:180px; flex:1 1 180px; max-width:280px;
@@ -236,13 +235,13 @@ code{font-family:var(--rpt-mono); font-size:.88em}
 .rpt-status-lines{padding:14px 0 12px; flex:1 1 auto; overflow:auto}
 .rpt-status-line{display:grid; grid-template-columns:3.2em minmax(0,1fr); gap:12px; min-height:23px; padding:0 14px; font-size:.82rem; line-height:1.55}
 .rpt-status-lineno{text-align:right; color:rgba(221,216,187,.42); user-select:none}
-.rpt-status-code{white-space:pre; overflow:hidden; text-overflow:ellipsis}
+.rpt-status-code{white-space:pre-wrap; overflow-wrap:anywhere}
 .rpt-status-bar{display:flex; align-items:stretch; min-height:30px; overflow-x:auto; border-top:1px solid rgba(255,255,255,.08); background:rgba(0,0,0,.18); scrollbar-width:thin}
 .rpt-status-left,.rpt-status-middle,.rpt-status-right{display:flex; align-items:stretch; min-width:0}
 .rpt-status-left,.rpt-status-right{flex:0 0 auto}
 .rpt-status-middle{flex:1 0 96px; justify-content:center}
 .rpt-status-right{margin-left:auto; justify-content:flex-end}
-.rpt-status-segment{display:inline-flex; align-items:center; min-height:30px; padding:0 10px; font-size:.78rem; line-height:1; white-space:nowrap; flex:none; max-width:260px; overflow:hidden; text-overflow:ellipsis}
+.rpt-status-segment{display:inline-flex; align-items:center; min-height:30px; padding:0 10px; font-size:.78rem; line-height:1; white-space:nowrap; flex:none; max-width:none}
 .rpt-status-segment.style-bold{font-weight:800}
 .rpt-status-segment.style-italic{font-style:italic}
 .rpt-status-segment.style-underline{text-decoration:underline}
@@ -267,30 +266,89 @@ code{font-family:var(--rpt-mono); font-size:.88em}
 .rpt-tl-title{font-weight:600; margin-top:1px}
 .rpt-tl-detail{font-size:.86rem; color:var(--rpt-muted); margin-top:2px}
 
-@media (max-width:560px){
+@media screen and (max-width:560px){
   .rpt-wrap{padding:22px 16px 48px}
   .rpt-title{font-size:1.4rem}
   .rpt-finding-sev{width:auto}
   .rpt-status-head{display:block}
   .rpt-status-modes{justify-content:flex-start; margin-top:9px}
-  .rpt-status-segment{max-width:180px}
   .rpt-codecompare-switch{display:flex; margin-right:14px}
-  .rpt-codecompare-btn{flex:1 1 0}
+  .rpt-codecompare-btn{flex:1 1 auto; padding:7px 8px}
+}
+:root[data-theme="light"]{
+  --rpt-bg:#f5f6fa; --rpt-surface:#fff; --rpt-surface-2:#eef1f6;
+  --rpt-border:#ccd2df; --rpt-text:#151928; --rpt-muted:#50596c;
+  --rpt-accent:#5145bd; --rpt-accent-weak:#eeecff; --rpt-ink:white;
+  --rpt-shadow:0 1px 3px #1a23500d;
+}
+body{overflow-wrap:anywhere}
+.rpt-evidence-list>*,.rpt-header-text,.rpt-meta-item,.rpt-rec-body,.rpt-details,.rpt-toggle{min-width:0}
+.rpt-theme,.rpt-count,.rpt-demo{font-size:.8rem; color:var(--rpt-muted)}
+.rpt-demo{font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--rpt-accent)}
+.rpt-theme{flex:none}
+.rpt-theme select{margin-left:5px; padding:6px; color:var(--rpt-text); background:var(--rpt-surface); border:1px solid var(--rpt-border); border-radius:6px}
+.rpt-sev,.rpt-check-icon,.rpt-pri-high,.rpt-pri-medium{color:#10141a}
+.rpt-chip.is-active,.rpt-status-mode.is-active{color:var(--rpt-ink)}
+.rpt-chip.is-active .rpt-dot-sev{background:currentColor!important}
+.rpt-finding-evidence code{word-break:normal; overflow-wrap:anywhere}
+.rpt-section-body:not(.rpt-cards)>*+*,.rpt-tab-panel>*:not(.rpt-static)+*{margin-top:12px}
+.rpt-static{display:none}
+.rpt-section:has(>.rpt-section-body:empty),.rpt-footer:has(>.rpt-section-body:empty){display:none}
+.rpt-diff .rpt-pre{color:#e7e9ee}
+.rpt-ba-switch,.rpt-codecompare-switch{max-width:calc(100% - 28px); flex-wrap:wrap}
+button:focus-visible,select:focus-visible,input:focus-visible,.rpt-switch input:focus-visible+.rpt-slider{
+  outline:2px solid var(--rpt-accent); outline-offset:-2px
+}
+.rpt-switch input:focus-visible+.rpt-slider{outline-offset:3px}
+@media screen and (max-width:600px){
+  .rpt-header-inner{flex-wrap:wrap; gap:8px}
+  .rpt-meta-item{display:block}
+  .rpt-cards{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  .rpt-card{padding:12px}
+  .rpt-card-value{font-size:1.25rem}
+  .rpt-finding,.rpt-finding td,.rpt-findings-table,.rpt-findings-table tbody{display:block}
+  .rpt-finding td.rpt-finding-sev{padding-bottom:0}
+  .rpt-search{max-width:none; min-width:0}
+  .rpt-chip{padding:7px 9px}
+  .rpt-section{margin-top:20px}
+  .rpt-rec{flex-wrap:wrap; gap:6px}
+  .rpt-rec-body{flex-basis:100%}
+  .rpt-check{flex-wrap:wrap}
+  .rpt-check-detail{flex-basis:100%}
+  .rpt-toggle-content{padding-left:0}
+  .rpt-tab-panel{padding:10px}
+  .rpt-table,.rpt-table tbody,.rpt-table tr{display:block; min-width:0}
+  .rpt-table thead{position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden}
+  .rpt-table tr{border-top:1px solid var(--rpt-border); padding:8px 0}
+  .rpt-table td{border:0; display:grid; grid-template-columns:32% minmax(0,1fr); gap:10px; padding:5px 12px; word-break:normal}
+  .rpt-table td:before{content:attr(data-label); color:var(--rpt-muted); font-weight:600}
+  .rpt-table td:empty{display:none}
+}
+@media print, (scripting:none){
+  .rpt-theme,.rpt-copy,.rpt-findings-controls,.rpt-findings-empty,.rpt-tablist,.rpt-ba-switch,
+  .rpt-codecompare-switch,.rpt-status-modes,.rpt-slider,.rpt-switch input{display:none!important}
+  .rpt-static,.rpt-tab-panel,.rpt-ba-panel,.rpt-toggle-content,.rpt-status-panel,.rpt-codecompare-panel{display:block!important}
+  .rpt-static{padding:8px 12px; color:var(--rpt-muted)}
 }
 @media print{
-  /* Dark backgrounds don't print; switch to an ink-friendly light palette. */
-  :root{
+  :root[data-theme]{
     --rpt-bg:#fff; --rpt-surface:#fff; --rpt-surface-2:#f3f4f6;
-    --rpt-border:#d1d5db; --rpt-text:#111418; --rpt-muted:#555b66;
-    --rpt-accent:#4f46e5; --rpt-accent-weak:#eef0fe;
-    --sev-critical:#b91c1c; --sev-high:#c2410c; --sev-medium:#b45309;
-    --sev-low:#0e7490; --sev-info:#4338ca; --ok:#15803d; --warn:#b45309; --bad:#b91c1c;
+    --rpt-border:#d1d5db; --rpt-text:#111418; --rpt-muted:#434957;
+    --rpt-accent:#4338ca; --rpt-accent-weak:#eef0fe;
   }
+  .rpt-finding[hidden]{display:table-row!important}
+  .rpt-finding,.rpt-card,.rpt-rec,.rpt-table tr{break-inside:avoid}
+  .rpt-pre,.rpt-pre code,.rpt-diff-line,.rpt-term-body,.rpt-status-code{white-space:pre-wrap; overflow-wrap:anywhere}
+  .rpt-status-bar,.rpt-status-left,.rpt-status-right,.rpt-status-middle{flex-wrap:wrap; overflow:visible}
+  .rpt-status-segment{white-space:normal; max-width:100%}
+  .rpt-terminal *,.rpt-diff *,.rpt-status-editor *{color:#111!important; background:white!important}
+  .rpt-table{min-width:0; table-layout:fixed}
+  .rpt-status-bar,.rpt-status-left,.rpt-status-right,.rpt-status-middle{max-width:100%}
+  .rpt-terminal,.rpt-status-editor{background:white}
+  .rpt-h2{break-after:avoid}
   body{background:#fff}
-  .rpt-copy,.rpt-search{display:none}
   .rpt-card,.rpt-findings,.rpt-evidence-item,.rpt-rec,.rpt-tabs,.rpt-details,.rpt-code,.rpt-beforeafter,.rpt-status-preview,.rpt-table-wrap,.rpt-codecompare{box-shadow:none}
-  .rpt-tab-panel,.rpt-ba-panel,.rpt-toggle-content,.rpt-status-panel,.rpt-codecompare-panel{display:block !important}
-  details{open:true}
+
 }
 </style>
 </head>
@@ -300,9 +358,17 @@ code{font-family:var(--rpt-mono); font-size:.88em}
   <header class="rpt-header">
     <div class="rpt-header-inner">
       <div class="rpt-header-text">
+        {{ demo }}
         <h1 class="rpt-title">{{ title }}</h1>
         <p class="rpt-subtitle">{{ subtitle }}</p>
       </div>
+      <label class="rpt-theme">Theme
+        <select aria-label="Report theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">System</option>
+        </select>
+      </label>
     </div>
     <div class="rpt-meta">
       <span class="rpt-meta-item"><span class="rpt-meta-key">Scope</span> {{ source_scope }}</span>
@@ -315,15 +381,7 @@ code{font-family:var(--rpt-mono); font-size:.88em}
       <div class="rpt-cards rpt-section-body">{{ summary_cards }}</div>
     </section>
 
-    <section class="rpt-section" data-section="visual">
-      <h2 class="rpt-h2">Overview</h2>
-      <div class="rpt-section-body">{{ main_visual }}</div>
-    </section>
-
-    <section class="rpt-section" data-section="findings">
-      <h2 class="rpt-h2">Findings</h2>
-      <div class="rpt-section-body">{{ findings }}</div>
-    </section>
+    {{ overview }}
 
     <section class="rpt-section" data-section="evidence">
       <h2 class="rpt-h2">Sources &amp; Evidence</h2>
@@ -343,51 +401,49 @@ code{font-family:var(--rpt-mono); font-size:.88em}
 
 </div>
 
-<script type="application/json" id="rpt-data">{{ embedded_data_json }}</script>
+{{ data_script }}
 <script>
-/* Reusable behavior, driven by data-* hooks and the embedded JSON above.
-   No content is generated here that wasn't escaped by the renderer. */
 (function(){
   "use strict";
-  function setPressedGroup(buttons, activeButton){
-    buttons.forEach(function(b){
-      var active = b === activeButton;
-      b.classList.toggle('is-active', active);
-      b.setAttribute('aria-selected', active ? 'true' : 'false');
-      b.setAttribute('tabindex', active ? '0' : '-1');
-    });
+  const theme = document.querySelector('.rpt-theme select');
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  function updateTheme(){
+    document.documentElement.dataset.theme = theme.value === 'system'
+      ? (system.matches ? 'dark' : 'light') : theme.value;
   }
+  theme.addEventListener('change', updateTheme);
+  system.addEventListener('change', updateTheme);
+  updateTheme();
 
-  function initRovingKeys(root, selector, activate){
-    root.addEventListener('keydown', function(e){
-      if(['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key) === -1) return;
-      var buttons = Array.prototype.slice.call(root.querySelectorAll(selector));
-      var idx = buttons.indexOf(document.activeElement);
-      if(idx === -1) return;
-      e.preventDefault();
-      if(e.key === 'Home') idx = 0;
-      else if(e.key === 'End') idx = buttons.length - 1;
-      else idx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-      buttons[idx].focus();
-      activate(buttons[idx]);
-    });
-  }
-
-  function initTabs(){
-    document.querySelectorAll('[data-component="tabs"]').forEach(function(tabs){
-      function activate(btn){
-        var idx = btn.getAttribute('data-tab-target');
-        setPressedGroup(Array.prototype.slice.call(tabs.querySelectorAll('.rpt-tab')), btn);
-        tabs.querySelectorAll('[data-tab-panel]').forEach(function(p){ p.classList.toggle('is-active', p.getAttribute('data-tab-panel') === idx); });
-      }
-      tabs.addEventListener('click', function(e){
-        var btn = e.target.closest('[data-tab-target]');
-        if(!btn || !tabs.contains(btn)) return;
-        activate(btn);
+  // Each group owns only its direct buttons and the panels they reference.
+  document.querySelectorAll('.rpt-tablist,.rpt-status-modes,.rpt-codecompare-switch,.rpt-ba-switch').forEach(group => {
+    const tabs = group.matches('[role="tablist"]');
+    const buttons = Array.from(group.children);
+    const panels = tabs ? buttons.map(b => document.getElementById(b.getAttribute('aria-controls')))
+      : group.parentElement.querySelectorAll(':scope > [data-ba-panel]');
+    function activate(active){
+      buttons.forEach((button, i) => {
+        const selected = button === active;
+        button.classList.toggle('is-active', selected);
+        button.setAttribute(tabs ? 'aria-selected' : 'aria-pressed', String(selected));
+        if(tabs) button.tabIndex = selected ? 0 : -1;
+        panels[i].classList.toggle('is-active', selected);
       });
-      initRovingKeys(tabs, '[data-tab-target]', activate);
+    }
+    buttons.forEach(button => button.addEventListener('click', () => activate(button)));
+    activate(buttons[0]);
+    if(!tabs) return;
+    group.addEventListener('keydown', e => {
+      const i = buttons.indexOf(e.target);
+      if(i < 0) return;
+      const n = buttons.length;
+      const next = {ArrowRight:(i+1)%n, ArrowLeft:(i+n-1)%n, Home:0, End:n-1}[e.key];
+      if(next === undefined) return;
+      e.preventDefault();
+      buttons[next].focus();
+      activate(buttons[next]);
     });
-  }
+  });
 
   function initToggles(){
     document.querySelectorAll('[data-component="toggle"]').forEach(function(t){
@@ -395,50 +451,6 @@ code{font-family:var(--rpt-mono); font-size:.88em}
       var content = t.querySelector('[data-toggle-content]');
       if(!input || !content) return;
       input.addEventListener('change', function(){ content.classList.toggle('is-active', input.checked); });
-    });
-  }
-
-  function initBeforeAfter(){
-    document.querySelectorAll('[data-component="beforeafter"]').forEach(function(ba){
-      ba.addEventListener('click', function(e){
-        var btn = e.target.closest('[data-ba]');
-        if(!btn || !ba.contains(btn)) return;
-        var key = btn.getAttribute('data-ba');
-        ba.querySelectorAll('[data-ba]').forEach(function(b){ b.classList.toggle('is-active', b === btn); });
-        ba.querySelectorAll('[data-ba-panel]').forEach(function(p){ p.classList.toggle('is-active', p.getAttribute('data-ba-panel') === key); });
-      });
-    });
-  }
-
-  function initStatuslinePreview(){
-    document.querySelectorAll('[data-component="statuslinePreview"]').forEach(function(preview){
-      function activate(btn){
-        var key = btn.getAttribute('data-status-mode');
-        setPressedGroup(Array.prototype.slice.call(preview.querySelectorAll('[data-status-mode]')), btn);
-        preview.querySelectorAll('[data-status-panel]').forEach(function(p){ p.classList.toggle('is-active', p.getAttribute('data-status-panel') === key); });
-      }
-      preview.addEventListener('click', function(e){
-        var btn = e.target.closest('[data-status-mode]');
-        if(!btn || !preview.contains(btn)) return;
-        activate(btn);
-      });
-      initRovingKeys(preview, '[data-status-mode]', activate);
-    });
-  }
-
-  function initCodeCompare(){
-    document.querySelectorAll('[data-component="beforeAfterCode"]').forEach(function(compare){
-      function activate(btn){
-        var key = btn.getAttribute('data-codecompare');
-        setPressedGroup(Array.prototype.slice.call(compare.querySelectorAll('[data-codecompare]')), btn);
-        compare.querySelectorAll('[data-codecompare-panel]').forEach(function(p){ p.classList.toggle('is-active', p.getAttribute('data-codecompare-panel') === key); });
-      }
-      compare.addEventListener('click', function(e){
-        var btn = e.target.closest('[data-codecompare]');
-        if(!btn || !compare.contains(btn)) return;
-        activate(btn);
-      });
-      initRovingKeys(compare, '[data-codecompare]', activate);
     });
   }
 
@@ -459,6 +471,8 @@ code{font-family:var(--rpt-mono); font-size:.88em}
           r.hidden = !show;
           if(show) visible++;
         });
+        chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === filter)));
+        f.querySelector('.rpt-count').textContent = visible + ' of ' + rows.length;
         if(empty) empty.hidden = visible !== 0;
       }
       chips.forEach(function(c){
@@ -473,38 +487,45 @@ code{font-family:var(--rpt-mono); font-size:.88em}
     });
   }
 
-  function initCopy(){
-    function flash(btn){ var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = t; }, 1200); }
-    document.querySelectorAll('[data-copy]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        var pane = btn.closest('.rpt-code');
-        var code = pane && pane.querySelector('code');
-        if(!code) return;
-        var text = code.innerText;
-        if(navigator.clipboard && navigator.clipboard.writeText){
-          navigator.clipboard.writeText(text).then(function(){ flash(btn); }, function(){});
-        }else{
-          var ta = document.createElement('textarea');
-          ta.value = text; document.body.appendChild(ta); ta.select();
-          try{ document.execCommand('copy'); }catch(e){}
-          document.body.removeChild(ta); flash(btn);
-        }
-      });
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    const code = btn.closest('.rpt-code').querySelector('code');
+    let timer;
+    btn.setAttribute('aria-live','polite');
+    btn.addEventListener('click', async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        btn.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        btn.textContent = 'Press Ctrl/Cmd+C';
+      }
+      timer = setTimeout(() => { btn.textContent = 'Copy'; }, 2200);
     });
-  }
+  });
 
-  /* Keep the layout stable but hide sections the report didn't fill. */
-  function initEmptySections(){
-    document.querySelectorAll('[data-section]').forEach(function(sec){
-      var body = sec.querySelector('.rpt-section-body');
-      if(!body) return;
-      if(body.children.length === 0 && body.textContent.trim().length === 0) sec.hidden = true;
+  let closed = [];
+  window.addEventListener('beforeprint', () => {
+    closed = Array.from(document.querySelectorAll('details:not([open])'));
+    closed.forEach(d => d.open = true);
+  });
+  window.addEventListener('afterprint', () => {
+    closed.forEach(d => d.open = false);
+    closed = [];
+  });
+  document.querySelectorAll('[data-evidence-link]').forEach(link => {
+    link.addEventListener('click', () => {
+      const target = document.getElementById(link.hash.slice(1));
+      target.querySelectorAll('details').forEach(d => d.open = true);
+      target.focus();
     });
-  }
-
-  function init(){ initTabs(); initToggles(); initBeforeAfter(); initStatuslinePreview(); initCodeCompare(); initFindings(); initCopy(); initEmptySections(); }
-  if(document.readyState !== 'loading') init();
-  else document.addEventListener('DOMContentLoaded', init);
+  });
+  initToggles();
+  initFindings();
 })();
 </script>
 </body>

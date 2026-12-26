@@ -1,9 +1,11 @@
 {
+  "demo": true,
+  "preset": "repo-audit",
   "title": "Repository Audit Report",
-  "subtitle": "Reusable repo-audit shape with findings, table, and source manifest",
+  "subtitle": "Pin the install command before onboarding contributors.",
   "sourceScope": "example/repo @ main",
   "summaryCards": [
-    { "label": "Files read", "value": "4", "detail": "README, manifest, tests, CI", "accent": "info" },
+    { "label": "Files read", "value": "2", "detail": "README and manifest", "accent": "info" },
     { "label": "Findings", "value": "3", "detail": "1 high, 1 medium, 1 info", "accent": "warn" }
   ],
   "mainVisual": {
@@ -39,9 +41,12 @@
       }
     ]
   },
+  "evidence": [
+    { "type": "code", "filename": "README.md", "code": "Install the latest release." }
+  ],
   "findings": [
-    { "severity": "high", "title": "Install path is under-specified", "evidence": "README.md", "detail": "Example placeholder for a concrete audit finding." },
-    { "severity": "medium", "title": "Test fixture setup is implicit", "evidence": "tests/", "detail": "Example placeholder." },
+    { "severity": "high", "title": "Install path is under-specified", "evidence": "README.md", "evidenceIndex": 0, "detail": "Document a pinned install command in the README." },
+    { "severity": "medium", "title": "Test fixture setup is implicit", "evidence": "tests/", "detail": "List the required fixtures and setup steps." },
     { "severity": "info", "title": "License is declared", "evidence": "package.json" }
   ],
   "recommendations": [

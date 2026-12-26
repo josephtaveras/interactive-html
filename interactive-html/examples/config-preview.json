@@ -1,9 +1,11 @@
 {
+  "demo": true,
+  "preset": "config-preview",
   "title": "Config Change Preview",
-  "subtitle": "Reusable beforeAfterCode component example",
+  "subtitle": "Review both proposed changes before applying.",
   "sourceScope": "example/config.toml proposed change",
   "summaryCards": [
-    { "label": "Changed lines", "value": "2", "detail": "one addition, one replacement", "accent": "warn" },
+    { "label": "Changed lines", "value": "2", "detail": "two replacements", "accent": "warn" },
     { "label": "Applies now", "value": "No", "detail": "preview artifact only", "accent": "info" }
   ],
   "mainVisual": {

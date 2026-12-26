@@ -14,7 +14,7 @@ Use this reference when a report needs a clear structure or interactive behavior
 | "Make this shareable" | Executive + technical report | Summary cards, collapsible details, copyable commands |
 | "Show how this theme/statusline looks" | Theme preview | Statusline mode selector, palette swatches, source snippets |
 
-## Minimum Sections
+## Sections to consider
 
 1. **Scope**: source files, commands, repo state, date, and output boundary.
 2. **Summary**: the few facts or conclusions that matter most.
@@ -33,7 +33,7 @@ Default size: 3-5 summary cards, 3-7 findings, 2-5 evidence items, and 2-5 recom
 - Use small JavaScript functions over framework code.
 - Preserve accessibility basics: buttons for actions, labels for controls, adequate contrast, keyboard-safe defaults.
 - Keep tab-like controls keyboard-safe with arrow-key navigation and updated `aria-selected`.
-- Use the renderer's `html` component only for agent-authored trusted structural markup. Never place file contents, logs, scraped text, or user-provided content in raw HTML.
+- Use `--allow-html` and the renderer's `html` component only for agent-authored trusted structural markup. Never place file contents, logs, scraped text, or user-provided content in raw HTML.
 
 ## Visual Components
 
@@ -62,19 +62,19 @@ Default size: 3-5 summary cards, 3-7 findings, 2-5 evidence items, and 2-5 recom
 
 - Inline CSS and JavaScript in one file.
 - No external dependencies unless explicitly requested.
-- ASCII by default unless source content requires otherwise.
+- Use UTF-8 and preserve source spelling.
 - Escape embedded source text: use textContent in JavaScript or HTML-escaped snippets.
 - Prefer CSS Grid/Flexbox with explicit min/max sizing.
 - Avoid viewport-width font scaling; use responsive layout changes instead.
 - Include print-friendly structure when the report might be shared as a PDF.
-- Validate report JSON before rendering with `scripts/validate_report.py`.
+- Render with built-in validation and inspect the output in a browser.
 
 ## Final Response Template
 
 Keep the final response short:
 
 ```text
-Created the standalone report at [name.html](/absolute/path/name.html:1).
+Created the standalone report at [name.html](/absolute/path/name.html).
 
 It includes <one-sentence summary of report contents>. Verified the file exists and <source unchanged / any caveat>.
 ```

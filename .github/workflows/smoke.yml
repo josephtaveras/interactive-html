@@ -35,3 +35,22 @@ jobs:
       - name: Smoke render
         run: |
           python interactive-html/scripts/smoke_test.py --output-dir /tmp/interactive-html-smoke
+      - name: Renderer regressions
+        run: python -m unittest discover -s tests
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Chromium behavior
+        run: |
+          python3 interactive-html/scripts/smoke_test.py --output-dir "$RUNNER_TEMP/output"
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/node_modules" node tests/browser.cjs "$RUNNER_TEMP/output"

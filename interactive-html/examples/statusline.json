@@ -1,6 +1,8 @@
 {
+  "demo": true,
+  "preset": "statusline",
   "title": "Statusline Theme Preview",
-  "subtitle": "Reusable statuslinePreview component example",
+  "subtitle": "Compare normal and insert mode colors.",
   "sourceScope": "example/statusline-theme.vim",
   "summaryCards": [
     { "label": "Modes", "value": "2", "detail": "normal and insert", "accent": "info" },

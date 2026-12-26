@@ -1,6 +1,8 @@
 {
+  "demo": true,
+  "preset": "comparison",
   "title": "Option Comparison Report",
-  "subtitle": "Reusable decision-table shape",
+  "subtitle": "Use the renderer for consistent reports with minimal setup.",
   "sourceScope": "example/options.md",
   "summaryCards": [
     { "label": "Options", "value": "3", "detail": "template, custom, defer", "accent": "info" },

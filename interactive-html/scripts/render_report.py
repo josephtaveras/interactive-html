@@ -44,9 +44,14 @@ DEFAULT_TEMPLATE = _HERE.parent / "assets" / "base-report-template.html"
 # quoted as evidence) is never re-interpreted as a template placeholder.
 _PLACEHOLDER_RE = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
-_HEX_RE = re.compile(r"#?[0-9A-Fa-f]{3,8}\Z")
+_HEX_RE = re.compile(r"#?(?:[0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\Z")
 _STATUS_STYLE_TOKENS = {"bold", "italic", "underline"}
 _VALID_CHECK_RESULTS = {"pass", "fail", "warn", "info"}
+PRESETS = {
+    "default": "Overview", "repo-audit": "Sources and risk summary",
+    "config-preview": "Proposed changes", "statusline": "Theme preview",
+    "comparison": "Decision matrix", "workflow-explainer": "Workflow",
+}
 _COMPONENT_SEQ = 0
 
 SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
@@ -153,7 +158,7 @@ def _status_segments_html(segments) -> str:
 
 def _status_lines_html(lines) -> str:
     if not lines:
-        lines = ["function sample()", "  return lightline#statusline()", "endfunction"]
+        return ""
     out = []
     for i, line in enumerate(lines, start=1):
         out.append(
@@ -194,24 +199,29 @@ def _cell_value(row, column, index):
 
 
 def _diff_html(before: str, after: str, before_label: str, after_label: str) -> str:
+    def split(text):
+        return [line.removesuffix("\n").replace("\r", "␍") +
+                ("" if line.endswith("\n") else "  [no final newline]")
+                for line in text.splitlines(keepends=True)]
+
     lines = difflib.unified_diff(
-        str(before or "").splitlines(),
-        str(after or "").splitlines(),
+        split(before),
+        split(after),
         fromfile=before_label,
         tofile=after_label,
         lineterm="",
     )
     out = []
-    for line in lines:
+    for index, line in enumerate(lines):
         cls = "ctx"
-        if line.startswith("+") and not line.startswith("+++"):
+        if index < 2:
+            cls = "meta"
+        elif line.startswith("+"):
             cls = "add"
-        elif line.startswith("-") and not line.startswith("---"):
+        elif line.startswith("-"):
             cls = "del"
         elif line.startswith("@@"):
             cls = "hunk"
-        elif line.startswith("+++") or line.startswith("---"):
-            cls = "meta"
         out.append(f'<span class="rpt-diff-line rpt-diff-{cls}">{esc(line)}</span>')
     if not out:
         out.append('<span class="rpt-diff-line rpt-diff-ctx">No textual changes.</span>')
@@ -262,11 +272,11 @@ def c_tabs(spec) -> str:
         )
         panels.append(
             f'<div id="{panel_id}" class="rpt-tab-panel{active}" role="tabpanel" '
-            f'data-tab-panel="{i}" aria-labelledby="{tab_id}">{content}</div>'
+            f'data-tab-panel="{i}" aria-labelledby="{tab_id}"><strong class="rpt-static">{label}</strong>{content}</div>'
         )
     return (
         '<div class="rpt-tabs" data-component="tabs">'
-        f'<div class="rpt-tablist" role="tablist">{"".join(buttons)}</div>'
+        f'<div class="rpt-tablist" role="tablist" aria-label="Report views">{"".join(buttons)}</div>'
         f'<div class="rpt-tab-panels">{"".join(panels)}</div>'
         "</div>"
     )
@@ -317,8 +327,8 @@ def c_before_after(spec) -> str:
         f'<button class="rpt-ba-btn is-active" data-ba="before">{before_label}</button>'
         f'<button class="rpt-ba-btn" data-ba="after">{after_label}</button>'
         "</div>"
-        f'<div class="rpt-ba-panel is-active" data-ba-panel="before">{before}</div>'
-        f'<div class="rpt-ba-panel" data-ba-panel="after">{after}</div>'
+        f'<div class="rpt-ba-panel is-active" data-ba-panel="before"><strong class="rpt-static">{before_label}</strong>{before}</div>'
+        f'<div class="rpt-ba-panel" data-ba-panel="after"><strong class="rpt-static">{after_label}</strong>{after}</div>'
         "</div>"
     )
 
@@ -399,7 +409,7 @@ def c_table(spec) -> str:
     for row in rows:
         cells = []
         for i, col in enumerate(columns):
-            cells.append(f"<td>{esc(_cell_value(row, col, i))}</td>")
+            cells.append(f'<td data-label="{esc(col["label"])}">{esc(_cell_value(row, col, i))}</td>')
         body_rows.append(f'<tr>{"".join(cells)}</tr>')
 
     empty = '<div class="rpt-empty">No rows provided.</div>' if not body_rows else ""
@@ -525,6 +535,7 @@ def c_statusline_preview(spec) -> str:
             "panel": (
                 f'<div id="{panel_id}" class="rpt-status-panel{active}" role="tabpanel" '
                 f'data-status-panel="{mode_id}" aria-labelledby="{btn_id}">'
+                f'<strong class="rpt-static">{esc(label)}</strong>'
                 '<div class="rpt-status-editor">'
                 f'<div class="rpt-status-lines">{_status_lines_html(lines)}</div>'
                 '<div class="rpt-status-bar">'
@@ -542,7 +553,7 @@ def c_statusline_preview(spec) -> str:
         f'style="--rpt-status-bg:{bg};--rpt-status-fg:{fg}">'
         '<div class="rpt-status-head">'
         f'<div><div class="rpt-status-title">{title}</div>{caption_html}</div>'
-        f'<div class="rpt-status-modes" role="tablist">{buttons}</div>'
+        f'<div class="rpt-status-modes" role="tablist" aria-label="Editor modes">{buttons}</div>'
         "</div>"
         f"{panels}"
         "</div>"
@@ -568,9 +579,11 @@ def c_before_after_code(spec) -> str:
     panels = [
         ("before", before_label, c_code({"type": "code", "filename": filename or before_label, "language": language, "code": before})),
         ("after", after_label, c_code({"type": "code", "filename": filename or after_label, "language": language, "code": after})),
-        ("diff", "Diff", f'<div class="rpt-code rpt-diff" data-component="code"><div class="rpt-code-head"><span class="rpt-code-name">{esc(filename or "diff")}</span><span class="rpt-code-lang">diff</span></div><pre class="rpt-pre"><code>{diff_html}</code></pre></div>'),
+        ("diff", "Diff" if diff is None else "Supplied diff", f'<div class="rpt-code rpt-diff" data-component="code"><div class="rpt-code-head"><span class="rpt-code-name">{esc(filename or "diff")}</span><span class="rpt-code-lang">diff</span></div><pre class="rpt-pre"><code>{diff_html}</code></pre></div>'),
     ]
     buttons, panel_html = [], []
+    if spec.get("initial") == "diff":
+        panels.insert(0, panels.pop())
     for i, (key, label, content) in enumerate(panels):
         active = " is-active" if i == 0 else ""
         selected = "true" if i == 0 else "false"
@@ -583,14 +596,14 @@ def c_before_after_code(spec) -> str:
         )
         panel_html.append(
             f'<div id="{panel_id}" class="rpt-codecompare-panel{active}" data-codecompare-panel="{key}" '
-            f'role="tabpanel" aria-labelledby="{btn_id}">{content}</div>'
+            f'role="tabpanel" aria-labelledby="{btn_id}"><strong class="rpt-static">{esc(label)}</strong>{content}</div>'
         )
     title = spec.get("title")
     title_html = f'<div class="rpt-codecompare-title">{esc(title)}</div>' if title else ""
     return (
         '<div class="rpt-codecompare" data-component="beforeAfterCode">'
         f"{title_html}"
-        f'<div class="rpt-codecompare-switch" role="tablist">{"".join(buttons)}</div>'
+        f'<div class="rpt-codecompare-switch" role="tablist" aria-label="Code versions">{"".join(buttons)}</div>'
         f'{"".join(panel_html)}'
         "</div>"
     )
@@ -666,130 +679,156 @@ def _validate_segments(segments, path: str, errors: list[str]) -> None:
                 _validate_hex_field(segment[2], f"{item_path}[2]", errors)
 
 
-def _validate_component(spec, path: str, errors: list[str]) -> None:
-    if spec in (None, "") or isinstance(spec, str):
+def _items(items, path, errors, *, required=False, strings=False):
+    if not isinstance(items, list) or (required and not items):
+        _err(errors, path, "expected a non-empty list" if required else "expected a list")
+        return
+    for i, item in enumerate(items):
+        key = f"{path}[{i}]"
+        if strings and isinstance(item, str):
+            continue
+        if not isinstance(item, dict):
+            _err(errors, key, "expected an object or string" if strings else "expected an object")
+            continue
+        yield key, item
+
+
+def _validate_component(spec, path, errors, allow_html):
+    if spec is None or isinstance(spec, str):
         return
     if isinstance(spec, list):
         for i, item in enumerate(spec):
-            _validate_component(item, f"{path}[{i}]", errors)
+            _validate_component(item, f"{path}[{i}]", errors, allow_html)
         return
     if not isinstance(spec, dict):
-        _err(errors, path, "expected a component object, string, list, or null")
+        _err(errors, path, "expected a component, string or list")
+        return
+    kind = str(spec.get("type", "")).strip()
+    builder = _COMPONENTS.get(kind)
+    if not builder:
+        _err(errors, path, f"unknown component type {kind!r}")
         return
 
-    ctype = str(spec.get("type", "")).strip()
-    if not ctype:
-        _err(errors, path, "missing component type")
-        return
-    if ctype not in _COMPONENTS:
-        _err(errors, path, f"unknown component type {ctype!r}")
-        return
+    def items(key, **options):
+        return _items(spec.get(key), f"{path}.{key}", errors, **options)
 
-    if ctype == "tabs":
-        tabs = spec.get("tabs")
-        if not isinstance(tabs, list) or not tabs:
-            _err(errors, f"{path}.tabs", "expected a non-empty list")
-        else:
-            for i, tab in enumerate(tabs):
-                if not isinstance(tab, dict):
-                    _err(errors, f"{path}.tabs[{i}]", "expected a tab object")
-                    continue
-                _validate_component(tab.get("content"), f"{path}.tabs[{i}].content", errors)
-    elif ctype == "toggles":
-        toggles = spec.get("toggles")
-        if not isinstance(toggles, list):
-            _err(errors, f"{path}.toggles", "expected a list")
-        else:
-            for i, toggle in enumerate(toggles):
-                if isinstance(toggle, dict):
-                    _validate_component(toggle.get("content"), f"{path}.toggles[{i}].content", errors)
-    elif ctype == "details":
-        items = spec.get("items")
-        if not isinstance(items, list):
-            _err(errors, f"{path}.items", "expected a list")
-        else:
-            for i, item in enumerate(items):
-                if isinstance(item, dict):
-                    _validate_component(item.get("content"), f"{path}.items[{i}].content", errors)
-    elif ctype in {"beforeAfter", "before_after"}:
-        _validate_component(spec.get("before"), f"{path}.before", errors)
-        _validate_component(spec.get("after"), f"{path}.after", errors)
-    elif ctype == "code":
-        if "code" not in spec and "value" not in spec:
-            _err(errors, path, "code component should include code")
-    elif ctype == "terminal":
-        if not isinstance(spec.get("lines", []), list):
-            _err(errors, f"{path}.lines", "expected a list")
-    elif ctype == "table":
-        if not isinstance(spec.get("rows", []), list):
-            _err(errors, f"{path}.rows", "expected a list")
-        if spec.get("columns") is not None and not isinstance(spec.get("columns", []), list):
-            _err(errors, f"{path}.columns", "expected a list")
-    elif ctype in {"sourceManifest", "source_manifest"}:
-        sources = spec.get("sources")
-        if not isinstance(sources, list) or not sources:
-            _err(errors, f"{path}.sources", "expected a non-empty list")
-    elif ctype in {"colorSwatches", "color_swatches", "swatches"}:
-        swatches = spec.get("swatches")
-        if not isinstance(swatches, list) or not swatches:
-            _err(errors, f"{path}.swatches", "expected a non-empty list")
-        else:
-            for i, swatch in enumerate(swatches):
-                if isinstance(swatch, dict):
-                    _validate_hex_field(swatch.get("hex"), f"{path}.swatches[{i}].hex", errors)
-    elif ctype in {"statuslinePreview", "statusline_preview"}:
-        _validate_hex_field(spec.get("background"), f"{path}.background", errors)
-        _validate_hex_field(spec.get("foreground"), f"{path}.foreground", errors)
+    def require(*keys):
+        for key in keys:
+            if key not in spec or spec[key] is None:
+                _err(errors, f"{path}.{key}", "required")
+
+    if builder is c_html:
+        if not isinstance(spec.get("html"), str):
+            _err(errors, path + ".html", "expected a string")
+        if not allow_html:
+            _err(errors, path, "trusted markup requires --allow-html")
+    elif kind == "text":
+        require("text")
+    elif builder in (c_tabs, c_toggles, c_details):
+        key = "items" if builder is c_details else kind
+        for loc, item in items(key, required=True):
+            if "content" not in item:
+                _err(errors, loc, "missing content")
+            _validate_component(item.get("content"), loc + ".content", errors, allow_html)
+    elif builder in (c_before_after, c_before_after_code):
+        require("before", "after")
+        for key in ("before", "after"):
+            if builder is c_before_after:
+                _validate_component(spec.get(key), f"{path}.{key}", errors, allow_html)
+            elif not isinstance(spec.get(key), str):
+                _err(errors, f"{path}.{key}", "expected a string")
+    elif builder is c_code:
+        if not isinstance(spec.get("code", spec.get("value")), str):
+            _err(errors, path + ".code", "expected a string")
+    elif builder is c_terminal:
+        for loc, item in items("lines", strings=True):
+            if item.get("command") is None and item.get("output") is None:
+                _err(errors, loc, "missing command or output")
+    elif builder is c_table:
+        for key in ("rows", "columns"):
+            if (key == "rows" or key in spec) and not isinstance(spec.get(key), list):
+                _err(errors, f"{path}.{key}", "expected a list")
+        rows = spec.get("rows")
+        columns = spec.get("columns", [])
+        if isinstance(rows, list) and isinstance(columns, list):
+            for i, col in enumerate(columns):
+                if not isinstance(col, str) and not (isinstance(col, dict) and ("key" in col or "label" in col)):
+                    _err(errors, f"{path}.columns[{i}]", "expected a column name or key/label object")
+            for i, row in enumerate(rows):
+                if not isinstance(row, (dict, list)):
+                    _err(errors, f"{path}.rows[{i}]", "expected an object or list")
+    elif builder is c_source_manifest:
+        for loc, item in items("sources", required=True):
+            if not any(item.get(k) for k in ("path", "url", "command", "label")):
+                _err(errors, loc, "missing source target")
+    elif builder is c_color_swatches:
+        for loc, item in items("swatches", required=True):
+            if not _safe_hex(item.get("hex")):
+                _err(errors, loc + ".hex", "expected a hex color")
+    elif builder is c_statusline_preview:
+        for key in ("background", "foreground"):
+            _validate_hex_field(spec.get(key), f"{path}.{key}", errors)
         modes = spec.get("modes", {})
-        if modes and not isinstance(modes, (dict, list)):
-            _err(errors, f"{path}.modes", "expected an object or list")
-        iterator = modes.values() if isinstance(modes, dict) else modes
-        for i, mode in enumerate(iterator):
+        if not isinstance(modes, (dict, list)):
+            _err(errors, path + ".modes", "expected an object or list")
+            return
+        entries = modes.items() if isinstance(modes, dict) else enumerate(modes)
+        for loc, mode in [(path, spec)] + [(f"{path}.modes[{k}]", v) for k, v in entries]:
             if isinstance(mode, dict):
-                _validate_segments(mode.get("segments", mode.get("left", [])), f"{path}.modes[{i}].segments", errors)
-                _validate_segments(mode.get("middle", []), f"{path}.modes[{i}].middle", errors)
-                _validate_segments(mode.get("right", []), f"{path}.modes[{i}].right", errors)
-    elif ctype in {"beforeAfterCode", "before_after_code", "diff"}:
-        if "before" not in spec or "after" not in spec:
-            _err(errors, path, "beforeAfterCode should include before and after")
-    elif ctype == "timeline":
-        if not isinstance(spec.get("events", []), list):
-            _err(errors, f"{path}.events", "expected a list")
+                if "sampleLines" in mode and not isinstance(mode["sampleLines"], list):
+                    _err(errors, loc + ".sampleLines", "expected a list")
+                for part in ("segments", "left", "middle", "right"):
+                    _validate_segments(mode.get(part, []), f"{loc}.{part}", errors)
+            else:
+                _validate_segments(mode, loc, errors)
+    elif builder is c_timeline:
+        for loc, event in items("events"):
+            if not event.get("title"):
+                _err(errors, loc + ".title", "required")
 
 
-def validate_report(data: dict) -> list[str]:
-    """Return validation errors for report data. Empty list means valid."""
-    errors: list[str] = []
+def validate_report(data: dict, *, allow_html=False) -> list[str]:
+    errors = []
     if not isinstance(data, dict):
         return ["$: expected a JSON object"]
-
-    if "summaryCards" in data and not isinstance(data["summaryCards"], list):
-        _err(errors, "summaryCards", "expected a list")
-    if "findings" in data and not isinstance(data["findings"], list):
-        _err(errors, "findings", "expected a list")
-    if "recommendations" in data and not isinstance(data["recommendations"], list):
-        _err(errors, "recommendations", "expected a list")
-
-    _validate_component(data.get("mainVisual"), "mainVisual", errors)
-    evidence = data.get("evidence")
-    if isinstance(evidence, list):
-        for i, item in enumerate(evidence):
-            if isinstance(item, dict) and str(item.get("type", "")) in _COMPONENTS:
-                _validate_component(item, f"evidence[{i}]", errors)
-    elif isinstance(evidence, dict) and "type" in evidence:
-        _validate_component(evidence, "evidence", errors)
-
-    verification = data.get("verification")
+    if not isinstance(data.get("title"), str) or not data["title"].strip():
+        _err(errors, "title", "expected a non-empty string")
+    if str(data.get("preset", "default")) not in PRESETS:
+        _err(errors, "preset", "unknown report preset")
+    evidence = data.get("evidence", [])
+    if not isinstance(evidence, list):
+        evidence = [evidence]
+    for field, keys in (("summaryCards", ("label", "value")), ("findings", ("title",)),
+                        ("recommendations", ("text",))):
+        for loc, item in _items(data.get(field, []), field, errors, strings=field == "recommendations"):
+            for key in keys:
+                if item.get(key) in (None, ""):
+                    _err(errors, f"{loc}.{key}", "required")
+            if field == "findings":
+                if "evidenceIndex" in item:
+                    index = item["evidenceIndex"]
+                    if type(index) is not int or not 0 <= index < len(evidence):
+                        _err(errors, loc + ".evidenceIndex", "expected an existing evidence index")
+                sev = str(item.get("severity", "info")).strip().lower()
+                if sev not in SEVERITY_LABELS and sev not in _SEVERITY_ALIASES:
+                    _err(errors, loc + ".severity", "unknown severity")
+            if field == "recommendations" and str(item.get("priority", "low")).strip().lower() not in ("high", "medium", "low"):
+                _err(errors, loc + ".priority", "expected high, medium or low")
+    _validate_component(data.get("mainVisual"), "mainVisual", errors, allow_html)
+    for loc, item in _items(evidence, "evidence", errors, strings=True):
+        if "type" in item:
+            _validate_component(item, loc, errors, allow_html)
+        elif "value" not in item:
+            _err(errors, loc, "missing value or component type")
+    verification = data.get("verification", {})
     if isinstance(verification, dict):
-        checks = verification.get("checks", [])
-        if not isinstance(checks, list):
-            _err(errors, "verification.checks", "expected a list")
-        else:
-            for i, check in enumerate(checks):
-                if isinstance(check, dict):
-                    result = str(check.get("result", "info")).strip().lower()
-                    if result not in _VALID_CHECK_RESULTS:
-                        _err(errors, f"verification.checks[{i}].result", f"expected one of {sorted(_VALID_CHECK_RESULTS)}")
+        for loc, check in _items(verification.get("checks", []), "verification.checks", errors, strings=True):
+            if str(check.get("result", "info")).strip().lower() not in _VALID_CHECK_RESULTS:
+                _err(errors, loc + ".result", "expected pass, fail, warn or info")
+            if not check.get("name"):
+                _err(errors, loc + ".name", "required")
+    elif not isinstance(verification, str):
+        _err(errors, "verification", "expected an object or string")
     return errors
 
 
@@ -801,7 +840,7 @@ def render_summary_cards(cards) -> str:
     if not cards:
         return ""
     out = []
-    for c in cards[:6]:  # layout stays clean at 3-5; we cap at 6
+    for c in cards:
         accent = str(c.get("accent", "")).strip().lower()
         accent_cls = f" accent-{accent}" if accent in ACCENTS else ""
         value = esc(c.get("value", ""))
@@ -836,6 +875,9 @@ def render_findings(findings) -> str:
             f'<div class="rpt-finding-evidence"><code>{esc(evidence)}</code></div>'
             if evidence else ""
         )
+        if "evidenceIndex" in f:
+            index = f["evidenceIndex"]
+            evidence_html += f'<a data-evidence-link href="#evidence-{index}">View evidence</a>'
         detail_html = f'<div class="rpt-finding-detail">{esc(detail)}</div>' if detail else ""
         rows.append(
             f'<tr class="rpt-finding" data-severity="{sev}" data-search="{esc(blob)}">'
@@ -859,7 +901,7 @@ def render_findings(findings) -> str:
         '<div class="rpt-findings-controls">'
         f'<div class="rpt-chips">{"".join(chips)}</div>'
         '<input type="search" class="rpt-search" data-findings-search placeholder="Filter findings…" aria-label="Filter findings">'
-        "</div>"
+        '<span class="rpt-count" role="status"></span></div>'
         f'<table class="rpt-findings-table"><tbody>{"".join(rows)}</tbody></table>'
         '<p class="rpt-findings-empty" hidden>No findings match the current filter.</p>'
         "</div>"
@@ -867,36 +909,19 @@ def render_findings(findings) -> str:
 
 
 def render_evidence(evidence) -> str:
-    if not evidence:
+    if evidence is None or evidence == []:
         return ""
-    # A single component spec is allowed directly.
-    if isinstance(evidence, dict) and "type" in evidence:
-        return render_component(evidence)
-    if isinstance(evidence, dict):
-        evidence = [evidence]
-
     out = []
-    for item in evidence:
-        if isinstance(item, dict) and str(item.get("type", "")) in _COMPONENTS:
-            out.append(render_component(item))
-            continue
-        if isinstance(item, str):
-            out.append(
-                '<div class="rpt-evidence-item">'
-                f'<div class="rpt-evidence-text">{esc(item)}</div></div>'
-            )
-            continue
-        label = esc(item.get("label", "Source"))
-        value = item.get("value", "")
-        kind = str(item.get("type", "text"))
-        if kind == "code":
-            body = f'<pre class="rpt-pre"><code>{esc(value)}</code></pre>'
+    for index, item in enumerate(evidence if isinstance(evidence, list) else [evidence]):
+        if isinstance(item, dict) and "type" in item:
+            body = render_component(item)
         else:
-            body = f'<div class="rpt-evidence-text">{esc(value)}</div>'
-        out.append(
-            '<div class="rpt-evidence-item">'
-            f'<div class="rpt-evidence-label">{label}</div>{body}</div>'
-        )
+            label = "" if isinstance(item, str) else esc(item.get("label", "Source"))
+            value = item if isinstance(item, str) else item["value"]
+            heading = f'<div class="rpt-evidence-label">{label}</div>' if label else ""
+            body = (f'<div class="rpt-evidence-item">{heading}'
+                    f'<div class="rpt-evidence-text">{esc(value)}</div></div>')
+        out.append(f'<div id="evidence-{index}" tabindex="-1">{body}</div>')
     return f'<div class="rpt-evidence-list">{"".join(out)}</div>'
 
 
@@ -980,20 +1005,26 @@ def _generated_at(data) -> str:
     return esc(datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z").strip())
 
 
-def build_fields(data: dict) -> dict:
+def build_fields(data: dict, *, embed_data=False) -> dict:
     """Map report data to the template's placeholder names (all values are HTML)."""
+    preset = data.get("preset", "default")
+    visual = data.get("mainVisual")
+    if preset == "config-preview" and isinstance(visual, dict):
+        visual = {"initial": "diff", **visual}
     return {
+        "visual_title": PRESETS[preset],
+        "demo": '<span class="rpt-demo">Demo data</span>' if data.get("demo") else "",
         "title": esc(data.get("title", "Report")),
         "subtitle": esc(data.get("subtitle", "")),
         "generated_at": _generated_at(data),
         "source_scope": esc(data.get("sourceScope", data.get("scope", "—"))),
         "summary_cards": render_summary_cards(data.get("summaryCards", [])),
-        "main_visual": render_component(data.get("mainVisual")),
+        "main_visual": render_component(visual),
         "findings": render_findings(data.get("findings", [])),
         "evidence": render_evidence(data.get("evidence")),
         "recommendations": render_recommendations(data.get("recommendations", [])),
         "verification": render_verification(data.get("verification")),
-        "embedded_data_json": _embed_json(data),
+        "embedded_data_json": _embed_json(data) if embed_data else "",
     }
 
 
@@ -1009,12 +1040,29 @@ def load_template(path: Path | str = DEFAULT_TEMPLATE) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
-def render_report(data: dict, template: str) -> str:
+def render_report(data: dict, template: str, *, allow_html=False, embed_data=False) -> str:
     """Render report ``data`` into a ``template`` string. Returns full HTML."""
-    if not isinstance(data, dict):
-        raise TypeError("report data must be a JSON object (dict)")
+    errors = validate_report(data, allow_html=allow_html)
+    if errors:
+        raise ReportValidationError("\n".join(errors))
     _reset_component_ids()
-    return fill_template(template, build_fields(data))
+    fields = build_fields(data, embed_data=embed_data)
+
+    def section(key, title, body):
+        if not body:
+            return ""
+        return (f'<section class="rpt-section" data-section="{key}">'
+                f'<h2 class="rpt-h2">{title}</h2>'
+                f'<div class="rpt-section-body">{body}</div></section>')
+
+    visual = section("visual", fields["visual_title"], fields["main_visual"])
+    findings = section("findings", "Findings", fields["findings"])
+    fields["overview"] = findings + visual if data.get("preset") == "repo-audit" else visual + findings
+    fields["data_script"] = (
+        '<script type="application/json" id="rpt-data">' + fields["embedded_data_json"] + '</script>'
+        if embed_data else ""
+    )
+    return fill_template(template, fields)
 
 
 # --------------------------------------------------------------------------- #
@@ -1033,38 +1081,45 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "--validate", action="store_true",
-        help="Validate report JSON before rendering.",
+        help="Compatibility flag. Validation is always enabled.",
     )
     parser.add_argument(
         "--validate-only", action="store_true",
         help="Validate report JSON and exit without rendering.",
     )
+    parser.add_argument("--allow-html", action="store_true", help="Allow trusted raw HTML components")
+    parser.add_argument("--embed-data", action="store_true", help="Include ALL input fields in the shared HTML")
     args = parser.parse_args(argv)
 
-    raw = sys.stdin.read() if args.data == "-" else Path(args.data).read_text(encoding="utf-8")
     try:
+        raw = sys.stdin.read() if args.data == "-" else Path(args.data).read_text(encoding="utf-8")
         data = json.loads(raw)
+    except (OSError, UnicodeError) as e:
+        parser.error(str(e))
     except json.JSONDecodeError as e:
         parser.error(f"invalid JSON in report data: {e}")
 
-    if args.validate or args.validate_only:
-        errors = validate_report(data)
+    if args.validate_only:
+        errors = validate_report(data, allow_html=args.allow_html)
         if errors:
-            for error in errors:
-                print(f"validation error: {error}", file=sys.stderr)
-            return 2
-        if args.validate_only:
-            print("Report data is valid")
-            return 0
-        print("Report data is valid", file=sys.stderr)
-
-    html_out = render_report(data, load_template(args.template))
-
-    if args.output:
-        Path(args.output).write_text(html_out, encoding="utf-8")
-        print(f"Wrote {len(html_out):,} bytes to {args.output}", file=sys.stderr)
-    else:
-        sys.stdout.write(html_out)
+            parser.error("\n".join(errors))
+        print("Report data is valid")
+        return 0
+    try:
+        if args.output:
+            out = Path(args.output)
+            for source in [args.template] + ([] if args.data == "-" else [args.data]):
+                if out.resolve() == Path(source).resolve() or (out.exists() and out.samefile(source)):
+                    parser.error("output must differ from input and template")
+        html_out = render_report(data, load_template(args.template),
+                                 allow_html=args.allow_html, embed_data=args.embed_data)
+        if args.output:
+            size = out.write_bytes(html_out.encode("utf-8"))
+            print(f"Wrote {size:,} bytes to {args.output}", file=sys.stderr)
+        else:
+            sys.stdout.write(html_out)
+    except (OSError, UnicodeError, ReportValidationError) as exc:
+        parser.error(str(exc))
     return 0
 
 
